@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f7f8ff">
+  <title>Your dashboard — Saniya Job Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-dashboard>
+  <header class="site-header dashboard-header">
+    <a class="brand" href="index.html"><span class="brand-mark">s</span><span>Saniya<span class="brand-light"> Job Portal</span></span></a>
+    <nav class="dashboard-nav" aria-label="Dashboard navigation">
+      <a href="#job-board">Find jobs</a><a href="#applications">Applications</a><a href="#updates">Updates</a><span class="dashboard-user" id="dashboard-user"></span><button class="button button-outline" id="logout-button" type="button">Log out</button>
+    </nav>
+  </header>
+  <main class="section-wrap dashboard-main">
+    <div class="section-kicker">YOUR SPACE</div>
+    <h1>Welcome, <span id="dashboard-name">there</span>.</h1>
+    <p class="dashboard-intro">Your career search, organized in one place. Pick up where you left off or explore something new.</p>
+
+    <section class="dashboard-options" aria-label="Dashboard options">
+      <a class="dashboard-option" href="#job-board"><span class="feature-icon icon-lavender">⌕</span><strong>Explore jobs</strong><small>Browse available roles</small><span class="option-arrow">→</span></a>
+      <a class="dashboard-option" href="#applications"><span class="feature-icon icon-blue">↗</span><strong>My applications</strong><small><span id="application-count">0</span> applications</small><span class="option-arrow">→</span></a>
+      <a class="dashboard-option" href="#saved-jobs"><span class="feature-icon icon-peach">♡</span><strong>Saved jobs</strong><small><span id="saved-count">0</span> saved roles</small><span class="option-arrow">→</span></a>
+      <a class="dashboard-option" href="#profile"><span class="feature-icon icon-mint">◎</span><strong>My profile</strong><small>Update your name</small><span class="option-arrow">→</span></a>
+      <a class="dashboard-option" href="index.html#about"><span class="feature-icon icon-blue">✦</span><strong>Career guide</strong><small>Tips for your next step</small><span class="option-arrow">→</span></a>
+      <a class="dashboard-option" href="mailto:jobportal@example.com"><span class="feature-icon icon-lavender">✉</span><strong>Get help</strong><small>Contact the portal team</small><span class="option-arrow">→</span></a>
+    </section>
+
+    <section class="dashboard-section" id="job-board"><div class="dashboard-section-heading"><div><div class="section-kicker">FIND YOUR NEXT MOVE</div><h2>Available jobs</h2></div><span class="section-caption">Current sample listings</span></div><div class="dashboard-list" id="job-list"><p class="dashboard-empty">Loading jobs…</p></div></section>
+    <section class="dashboard-section" id="recommendations"><div class="dashboard-section-heading"><div><div class="section-kicker">BASED ON YOUR PROFILE</div><h2>Suggested for you</h2></div></div><div class="dashboard-list" id="recommendation-list"><p class="dashboard-empty">Finding relevant roles…</p></div></section>
+    <section class="dashboard-section" id="applications"><div class="dashboard-section-heading"><div><div class="section-kicker">YOUR JOB SEARCH</div><h2>My applications</h2></div></div><div class="dashboard-list" id="application-list"><p class="dashboard-empty">Loading applications…</p></div></section>
+    <section class="dashboard-section" id="updates"><div class="dashboard-section-heading"><div><div class="section-kicker">APPLICATION ACTIVITY</div><h2>Recent updates</h2></div></div><div class="dashboard-list" id="notification-list"><p class="dashboard-empty">Loading updates…</p></div></section>
+    <section class="dashboard-section" id="saved-jobs"><div class="dashboard-section-heading"><div><div class="section-kicker">KEEP THEM CLOSE</div><h2>Saved jobs</h2></div></div><div class="dashboard-list" id="saved-list"><p class="dashboard-empty">Loading saved jobs…</p></div></section>
+    <section class="dashboard-section" id="profile"><div class="dashboard-section-heading"><div><div class="section-kicker">ACCOUNT DETAILS</div><h2>My profile</h2></div></div><form class="profile-form" id="profile-form"><label>Full name<input id="profile-name" name="name" required minlength="2" maxlength="100"></label><label>Email address<input id="profile-email" type="email" disabled></label><label>Phone (optional)<input id="profile-phone" name="phone" maxlength="30" autocomplete="tel"></label><label class="wide-field">Professional summary<textarea id="profile-bio" name="bio" maxlength="1000" rows="3" placeholder="A short introduction about your experience"></textarea></label><label class="wide-field">Skills<input id="profile-skills" name="skills" maxlength="1000" placeholder="Add skills separated by commas"></label><div class="form-actions"><button class="button button-primary" type="submit">Save profile</button><span class="profile-status" id="profile-status" role="status" aria-live="polite"></span></div></form><form class="resume-form" id="resume-form"><label for="resume-file">Resume (PDF, up to 5 MB)</label><div class="resume-controls"><input id="resume-file" type="file" accept="application/pdf,.pdf" required><button class="button button-outline" type="submit">Upload resume</button><a id="resume-download" class="text-link" href="/api/resume" hidden>Download current resume ?</a></div><span class="profile-status" id="resume-status" role="status" aria-live="polite"></span></form></section>
+    <div class="auth-notice dashboard-error" id="dashboard-message" role="status" aria-live="polite"></div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
