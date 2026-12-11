@@ -87,9 +87,19 @@ SEED_JOBS = tuple(_build_seed_job(row, index) for index, row in enumerate(_JOB_I
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 
 
+class ClosingConnection(sqlite3.Connection):
+    """Commit or roll back a database unit of work, then always release it."""
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
+
 def connect_db() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DB_PATH, timeout=10)
+    connection = sqlite3.connect(DB_PATH, timeout=10, factory=ClosingConnection)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA foreign_keys = ON")
     return connection
@@ -228,7 +238,11 @@ class PortalHandler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; upgrade-insecure-requests")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header("X-Permitted-Cross-Domain-Policies", "none")
+        if self.headers.get("X-Forwarded-Proto", "").lower() == "https":
+            self.send_header("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload")
         super().end_headers()
 
     def log_message(self, format: str, *args) -> None:
@@ -335,7 +349,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
             db.execute("DELETE FROM sessions WHERE expires_at <= ?", (int(time.time()),))
             db.execute("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES (?, ?, ?)", (token_hash, user_id, expires))
         attributes = f"saniya_session={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={SESSION_SECONDS}"
-        if COOKIE_SECURE:
+        if COOKIE_SECURE or self.headers.get("X-Forwarded-Proto", "").lower() == "https":
             attributes += "; Secure"
         return attributes
 
@@ -346,7 +360,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
             with connect_db() as db:
                 db.execute("DELETE FROM sessions WHERE token_hash = ?", (token_hash,))
         attributes = "saniya_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0"
-        if COOKIE_SECURE:
+        if COOKIE_SECURE or self.headers.get("X-Forwarded-Proto", "").lower() == "https":
             attributes += "; Secure"
         return attributes
 
@@ -723,7 +737,7 @@ class PortalHandler(SimpleHTTPRequestHandler):
             website = str(data.get("companyWebsite", "")).strip()
             description = str(data.get("companyDescription", "")).strip()
             parsed = urlsplit(website) if website else None
-            if len(company_name) > 120 or len(description) > 1500 or len(website) > 250 or (website and (parsed.scheme not in ("http", "https") or not parsed.netloc)):
+            if len(company_name) > 120 or len(description) > 1500 or len(website) > 250 or (website and (parsed.scheme != "https" or not parsed.netloc)):
                 self._json(HTTPStatus.BAD_REQUEST, {"error": "Check the company name, website URL, and description."})
                 return
             with connect_db() as db:
