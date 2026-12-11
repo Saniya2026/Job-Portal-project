@@ -5,6 +5,7 @@ const root = __dirname;
 const output = path.join(root, 'dist');
 const frontendFiles = [
   'index.html', 'style.css', 'script.js', 'seed-data.js', 'favicon.svg',
+  'google09c83facdf721a77.html',
   'portal-config.js', 'login.html', 'register.html', 'dashboard.html',
   'admin.html', 'admin.js', 'employer.html', 'employer.js'
 ];
