@@ -248,6 +248,14 @@ window.addEventListener('resize', () => {
 });
 
 const renderStaticPublicDirectory = (companies, categories, stats) => {
+  const statsContainer = document.querySelector('.hero-stats');
+  statsContainer?.setAttribute('aria-label', 'Sample listing statistics');
+  statsContainer?.querySelectorAll('div span').forEach((label, index) => {
+    label.textContent = ['sample roles', 'sample companies', 'sample applications'][index] || label.textContent;
+  });
+  const companiesKicker = document.querySelector('.directory-section .section-kicker');
+  if (companiesKicker) companiesKicker.textContent = 'COMPANIES IN SAMPLE LISTINGS';
+
   renderCompanyBelts(companies);
 
   const categorySelect = document.querySelector('#job-category');
@@ -276,6 +284,13 @@ const loadPublicContent = async () => {
     const [jobsResult, companiesResult, categoriesResult, stats] = await Promise.all([
       requestJson('/api/jobs'), requestJson('/api/companies'), requestJson('/api/categories'), requestJson('/api/stats')
     ]);
+    const statsContainer = document.querySelector('.hero-stats');
+    statsContainer?.setAttribute('aria-label', 'Live portal statistics');
+    statsContainer?.querySelectorAll('div span').forEach((label, index) => {
+      label.textContent = ['open roles', 'companies', 'applications'][index] || label.textContent;
+    });
+    const companiesKicker = document.querySelector('.directory-section .section-kicker');
+    if (companiesKicker) companiesKicker.textContent = 'COMPANIES HIRING';
     renderPublicJobs(jobsResult.jobs);
     renderCompanyBelts(companiesResult.companies);
     const category = document.querySelector('#job-category');
