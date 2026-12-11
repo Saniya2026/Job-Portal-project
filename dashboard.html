@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
-</head>
+<link rel="icon" type="image/svg+xml" href="favicon.svg"></head>
 <body data-dashboard>
   <header class="site-header dashboard-header">
     <a class="brand" href="index.html"><span class="brand-mark">s</span><span>Saniya<span class="brand-light"> Job Portal</span></span></a>
@@ -39,6 +39,6 @@
     <section class="dashboard-section" id="profile"><div class="dashboard-section-heading"><div><div class="section-kicker">ACCOUNT DETAILS</div><h2>My profile</h2></div></div><form class="profile-form" id="profile-form"><label>Full name<input id="profile-name" name="name" required minlength="2" maxlength="100"></label><label>Email address<input id="profile-email" type="email" disabled></label><label>Phone (optional)<input id="profile-phone" name="phone" maxlength="30" autocomplete="tel"></label><label class="wide-field">Professional summary<textarea id="profile-bio" name="bio" maxlength="1000" rows="3" placeholder="A short introduction about your experience"></textarea></label><label class="wide-field">Skills<input id="profile-skills" name="skills" maxlength="1000" placeholder="Add skills separated by commas"></label><div class="form-actions"><button class="button button-primary" type="submit">Save profile</button><span class="profile-status" id="profile-status" role="status" aria-live="polite"></span></div></form><form class="resume-form" id="resume-form"><label for="resume-file">Resume (PDF, up to 5 MB)</label><div class="resume-controls"><input id="resume-file" type="file" accept="application/pdf,.pdf" required><button class="button button-outline" type="submit">Upload resume</button><a id="resume-download" class="text-link" href="/api/resume" hidden>Download current resume ?</a></div><span class="profile-status" id="resume-status" role="status" aria-live="polite"></span></form></section>
     <div class="auth-notice dashboard-error" id="dashboard-message" role="status" aria-live="polite"></div>
   </main>
-  <script src="script.js"></script>
+  <script src="portal-config.js"></script><script src="script.js"></script>
 </body>
 </html>

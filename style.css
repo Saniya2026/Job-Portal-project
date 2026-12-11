@@ -188,3 +188,32 @@ body::before{content:"";position:fixed;z-index:-1;inset:-18%;pointer-events:none
 @keyframes hero-office-atmosphere{from{opacity:.96;transform:translate3d(0,0,0)}to{opacity:1;transform:translate3d(0,-6px,0)}}
 @media(max-width:650px){.hero::before{inset:-8px -18px;border-radius:0 0 24px 24px;background:linear-gradient(105deg,rgba(255,255,255,.98),rgba(250,252,255,.88)),radial-gradient(ellipse at 78% 25%,rgba(204,224,255,.78),transparent 44%),radial-gradient(ellipse at 42% 94%,rgba(224,216,255,.54),transparent 48%),linear-gradient(135deg,#f7f9ff,#eaf3ff);animation-duration:34s}}
 @media(prefers-reduced-motion:reduce){.hero::before{animation:none}}
+
+/* Featured jobs carousel: three cards on desktop, with a responsive grid in View All. */
+.job-list{display:block;min-width:0}
+.jobs-section{padding-bottom:8px}
+.directory-section{padding-top:10px}
+.job-carousel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 14px}
+.job-carousel-count{margin:0;color:#747c92;font-size:11px;font-weight:600}
+.job-carousel-actions{display:flex;align-items:center;gap:9px}
+.carousel-arrow{display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid #e1e4f2;border-radius:12px;background:linear-gradient(145deg,#fff,#f6f5ff);color:#4c58cf;box-shadow:0 5px 14px #29336e0c;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s,opacity .2s}
+.carousel-arrow svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.carousel-arrow:not(:disabled):hover{transform:translateY(-2px);border-color:#bfc5f0;box-shadow:0 9px 20px #4d5de025}
+.carousel-arrow:disabled{opacity:.42;cursor:default}
+.view-all-jobs{padding:9px 13px;border:0;border-radius:9px;background:#f0efff;color:#4d55c6;font:700 11px 'DM Sans',sans-serif;cursor:pointer;transition:background .2s,transform .2s}
+.view-all-jobs:hover{background:#e6e4ff;transform:translateY(-1px)}
+.job-viewport{overflow:hidden;padding:2px 2px 22px;margin:-2px}
+.job-list>.job-viewport{animation:none}
+.job-track{display:grid;width:100%;grid-auto-flow:column;grid-auto-columns:calc((100% - 32px)/3);grid-auto-rows:1fr;gap:16px;transition:transform .58s cubic-bezier(.22,.72,.2,1);will-change:transform}
+.job-track>.job-card{height:100%;min-width:0;display:flex;flex-direction:column}
+.job-track .public-job-description{flex:1}
+.job-track .job-details{margin-bottom:14px}
+.job-track .public-job-actions{margin-top:auto}
+.show-all-jobs .job-viewport{overflow:visible}
+.show-all-jobs .job-track{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-columns:auto;grid-auto-rows:auto;transform:none;transition:none;will-change:auto}
+.search-submit svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.search-submit{box-shadow:0 9px 20px #4d5de02e}
+.search-submit:focus-visible,.carousel-arrow:focus-visible,.view-all-jobs:focus-visible{outline:3px solid #8791ff88;outline-offset:3px}
+@media(max-width:1000px){.job-track{grid-auto-columns:calc((100% - 16px)/2)}.show-all-jobs .job-track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.jobs-section{padding-bottom:8px}.directory-section{padding-top:10px}.job-carousel-toolbar{align-items:flex-start}.job-carousel-actions{gap:7px}.carousel-arrow{width:38px;height:38px}.view-all-jobs{padding:9px 10px}.job-track{grid-auto-columns:100%;gap:12px}.show-all-jobs .job-track{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.job-track{transition:none;will-change:auto}}

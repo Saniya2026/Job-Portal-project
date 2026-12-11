@@ -1,5 +1,7 @@
 const escapeAdmin = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+const PORTAL_API_ENABLED = window.PORTAL_CONFIG?.USE_API === true;
 const adminRequest = async (url, options = {}) => {
+  if (!PORTAL_API_ENABLED) throw new Error('Admin tools require the API server.');
   const response = await fetch(url, { ...options, headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
   const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Request failed.'); return data;
 };
@@ -33,5 +35,6 @@ document.body.addEventListener('click', async (event) => {
   try { await adminRequest(`/api/admin/jobs/${encodeURIComponent(button.dataset.removeJob)}`, { method: 'DELETE' }); await loadAdmin(); }
   catch (error) { adminError(error.message); }
 });
-document.querySelector('#admin-logout').addEventListener('click', async () => { await adminRequest('/api/auth/logout', { method: 'POST' }); location.replace('/'); });
-loadAdmin();
+document.querySelector('#admin-logout').addEventListener('click', async () => { if (!PORTAL_API_ENABLED) return location.replace('/'); await adminRequest('/api/auth/logout', { method: 'POST' }); location.replace('/'); });
+if (PORTAL_API_ENABLED) loadAdmin();
+else adminError('Admin tools require the API server. The homepage is available with sample data.');

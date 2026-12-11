@@ -1,5 +1,7 @@
 const escapeEmployer = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+const PORTAL_API_ENABLED = window.PORTAL_CONFIG?.USE_API === true;
 const employerRequest = async (url, options = {}) => {
+  if (!PORTAL_API_ENABLED) throw new Error('Employer tools require the API server.');
   const response = await fetch(url, { ...options, headers: { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) } });
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Request failed.');
@@ -61,5 +63,6 @@ document.body.addEventListener('change', async (event) => {
   try { await employerRequest(`/api/employer/applications/${select.dataset.applicationStatus}`, { method: 'PUT', body: JSON.stringify({ status: select.value }) }); }
   catch (error) { employerError(error.message); }
 });
-document.querySelector('#employer-logout').addEventListener('click', async () => { await employerRequest('/api/auth/logout', { method: 'POST' }); location.replace('/'); });
-loadEmployer();
+document.querySelector('#employer-logout').addEventListener('click', async () => { if (!PORTAL_API_ENABLED) return location.replace('/'); await employerRequest('/api/auth/logout', { method: 'POST' }); location.replace('/'); });
+if (PORTAL_API_ENABLED) loadEmployer();
+else employerError('Employer tools require the API server. The homepage is available with sample data.');

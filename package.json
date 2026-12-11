@@ -1,0 +1,7 @@
+{
+  "name": "saniya-job-portal-frontend",
+  "private": true,
+  "scripts": {
+    "build": "node build.js"
+  }
+}

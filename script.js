@@ -1,5 +1,6 @@
 const menuButton = document.querySelector('.menu-toggle');
 const navigation = document.querySelector('.main-nav');
+const PORTAL_API_ENABLED = window.PORTAL_CONFIG?.USE_API === true;
 
 if (menuButton && navigation) {
   menuButton.addEventListener('click', () => {
@@ -69,6 +70,7 @@ const dashboardMessage = (message, kind = 'error') => {
 };
 
 const requestJson = async (url, options = {}) => {
+  if (!PORTAL_API_ENABLED) throw new Error('This action requires the API server.');
   let response;
   try {
     response = await fetch(url, {
@@ -105,14 +107,70 @@ const animateNumber = (element, target) => {
   requestAnimationFrame(frame);
 };
 
+let publicJobs = [];
+let publicJobsPage = 0;
+let showAllPublicJobs = false;
+const readDemoJobIds = (key) => {
+  try {
+    const stored = JSON.parse(window.localStorage.getItem(key) || '[]');
+    return new Set(Array.isArray(stored) ? stored.map(String) : []);
+  } catch {
+    return new Set();
+  }
+};
+const demoAppliedJobIds = readDemoJobIds('saniya_demo_applied_jobs_v1');
+const demoSavedJobIds = readDemoJobIds('saniya_demo_saved_jobs_v1');
+const persistDemoJobIds = (key, ids) => {
+  try { window.localStorage.setItem(key, JSON.stringify([...ids])); } catch { /* Keep this session working if storage is unavailable. */ }
+};
+
+const publicJobsPerPage = () => window.matchMedia('(min-width: 1001px)').matches ? 3
+  : window.matchMedia('(min-width: 651px)').matches ? 2 : 1;
+
+const updatePublicJobsCarousel = () => {
+  const container = document.querySelector('#public-job-list');
+  const track = container?.querySelector('.job-track');
+  if (!track) return;
+  const pageSize = publicJobsPerPage();
+  const maxPage = Math.max(0, Math.ceil(publicJobs.length / pageSize) - 1);
+  publicJobsPage = Math.min(publicJobsPage, maxPage);
+  track.style.transform = showAllPublicJobs ? 'none' : `translateX(-${publicJobsPage * 100}%)`;
+  container.classList.toggle('show-all-jobs', showAllPublicJobs);
+  const previous = container.querySelector('[data-jobs-previous]');
+  const next = container.querySelector('[data-jobs-next]');
+  const viewAll = container.querySelector('[data-jobs-view-all]');
+  const count = container.querySelector('.job-carousel-count');
+  previous.disabled = showAllPublicJobs || publicJobsPage === 0;
+  next.disabled = showAllPublicJobs || publicJobsPage >= maxPage;
+  previous.hidden = showAllPublicJobs || publicJobs.length <= pageSize;
+  next.hidden = showAllPublicJobs || publicJobs.length <= pageSize;
+  viewAll.hidden = publicJobs.length <= pageSize;
+  viewAll.textContent = showAllPublicJobs ? 'Show featured jobs' : 'View all jobs';
+  if (showAllPublicJobs) count.textContent = `${publicJobs.length} opportunities`;
+  else {
+    const first = publicJobs.length ? publicJobsPage * pageSize + 1 : 0;
+    count.textContent = `${first}–${Math.min((publicJobsPage + 1) * pageSize, publicJobs.length)} of ${publicJobs.length} opportunities`;
+  }
+};
+
 const renderPublicJobs = (jobs) => {
   const container = document.querySelector('#public-job-list');
   if (!container) return;
+  publicJobs = jobs;
+  publicJobsPage = 0;
+  showAllPublicJobs = false;
   if (!jobs.length) {
     container.innerHTML = '<p class="dashboard-empty">No open roles match these filters. Try a broader search.</p>';
     return;
   }
-  container.innerHTML = jobs.map((job) => `<article class="job-card">
+  container.innerHTML = `<div class="job-carousel-toolbar">
+    <p class="job-carousel-count" aria-live="polite"></p>
+    <div class="job-carousel-actions">
+      <button class="carousel-arrow" type="button" data-jobs-previous aria-label="Show previous jobs" title="Previous jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></button>
+      <button class="carousel-arrow" type="button" data-jobs-next aria-label="Show next jobs" title="Next jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
+      <button class="view-all-jobs" type="button" data-jobs-view-all></button>
+    </div>
+  </div><div class="job-viewport"><div class="job-track">${jobs.map((job) => `<article class="job-card">
     <div class="job-top"><div class="company-mark company-blue">${escapeHtml(job.company.slice(0, 1).toUpperCase())}</div><span class="job-type">${escapeHtml(job.employment_type || 'Full-time')}</span></div>
     <h3>${escapeHtml(job.title)}</h3><p class="company-name">${escapeHtml(job.company)}</p>
     <div class="job-meta"><span>⌖ ${escapeHtml(job.location)}</span><span>${escapeHtml(job.category)}</span><span>${escapeHtml(job.experience_level || 'Experience not specified')}</span></div>
@@ -120,13 +178,55 @@ const renderPublicJobs = (jobs) => {
     <p class="public-job-description">${escapeHtml(job.description || '')}</p>
     ${job.skills ? `<p class="job-skills"><span>Skills</span> ${escapeHtml(job.skills)}</p>` : ''}
     <details class="job-details"><summary>View responsibilities &amp; qualifications</summary><div><strong>Responsibilities</strong><p>${escapeHtml(job.responsibilities || job.description || 'See role description.')}</p><strong>Qualifications</strong><p>${escapeHtml(job.qualifications || 'See role description for qualifications.')}</p></div></details>
-    <div class="public-job-actions"><button class="button button-primary" data-public-apply="${escapeHtml(job.id)}" type="button">Apply <span>→</span></button><button class="small-button" data-public-save="${escapeHtml(job.id)}" type="button" aria-label="Save ${escapeHtml(job.title)}">♡ Save</button><button class="small-button" data-report-job="${escapeHtml(job.id)}" type="button">Report</button></div>
-  </article>`).join('');
+    <div class="public-job-actions"><button class="button button-primary" data-public-apply="${escapeHtml(job.id)}" type="button" aria-pressed="${demoAppliedJobIds.has(String(job.id))}" ${demoAppliedJobIds.has(String(job.id)) ? 'disabled' : ''}>${demoAppliedJobIds.has(String(job.id)) ? 'Applied' : 'Apply <span>→</span>'}</button><button class="small-button" data-public-save="${escapeHtml(job.id)}" type="button" aria-label="${demoSavedJobIds.has(String(job.id)) ? 'Remove saved job' : 'Save'} ${escapeHtml(job.title)}" aria-pressed="${demoSavedJobIds.has(String(job.id))}">${demoSavedJobIds.has(String(job.id)) ? '♥ Saved' : '♡ Save'}</button><button class="small-button" data-report-job="${escapeHtml(job.id)}" type="button">Report</button></div>
+  </article>`).join('')}</div></div>`;
+  updatePublicJobsCarousel();
+};
+
+document.querySelector('#public-job-list')?.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const pageSize = publicJobsPerPage();
+  if (button.hasAttribute('data-jobs-previous')) publicJobsPage = Math.max(0, publicJobsPage - 1);
+  else if (button.hasAttribute('data-jobs-next')) publicJobsPage = Math.min(Math.ceil(publicJobs.length / pageSize) - 1, publicJobsPage + 1);
+  else if (button.hasAttribute('data-jobs-view-all')) {
+    showAllPublicJobs = !showAllPublicJobs;
+    publicJobsPage = 0;
+  } else return;
+  updatePublicJobsCarousel();
+});
+
+window.addEventListener('resize', () => {
+  if (document.querySelector('#public-job-list .job-track')) updatePublicJobsCarousel();
+});
+
+const renderStaticPublicDirectory = (companies, categories, stats) => {
+  document.querySelector('#company-list').innerHTML = companies.length
+    ? companies.map((company) => `<article class="company-tile"><span class="company-mark company-purple">${escapeHtml(company.company.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`).join('')
+    : '<p class="dashboard-empty">Company profiles will appear here when employers publish roles.</p>';
+
+  const categorySelect = document.querySelector('#job-category');
+  categorySelect.querySelectorAll('option:not(:first-child)').forEach((option) => option.remove());
+  categorySelect.insertAdjacentHTML('beforeend', categories.map((item) => `<option value="${escapeHtml(item.category)}">${escapeHtml(item.category)} (${item.openings})</option>`).join(''));
+  document.querySelector('#category-list').innerHTML = categories.length
+    ? categories.map((item) => `<button class="category-chip" type="button" data-category="${escapeHtml(item.category)}"><span>${escapeHtml(item.category)}</span><small>${item.openings} ${item.openings === 1 ? 'opening' : 'openings'}</small><b>&#8599;</b></button>`).join('')
+    : '<p class="dashboard-empty">Categories will appear as jobs are published.</p>';
+  document.querySelectorAll('[data-stat]').forEach((element) => animateNumber(element, stats[element.dataset.stat] || 0));
 };
 
 const loadPublicContent = async () => {
   const jobsContainer = document.querySelector('#public-job-list');
   if (!jobsContainer) return;
+  if (!PORTAL_API_ENABLED) {
+    const seed = window.PORTAL_SEED_DATA;
+    if (!seed) {
+      jobsContainer.innerHTML = '<p class="dashboard-empty">Sample listings could not be loaded. Please refresh the page.</p>';
+      return;
+    }
+    renderPublicJobs(seed.jobs);
+    renderStaticPublicDirectory(seed.companies, seed.categories, seed.stats);
+    return;
+  }
   try {
     const [jobsResult, companiesResult, categoriesResult, stats] = await Promise.all([
       requestJson('/api/jobs'), requestJson('/api/companies'), requestJson('/api/categories'), requestJson('/api/stats')
@@ -146,7 +246,30 @@ const loadPublicContent = async () => {
   }
 };
 
+const searchSeedJobs = (form) => {
+  const filters = Object.fromEntries(new FormData(form));
+  const term = (filters.q || '').trim().toLowerCase();
+  const location = (filters.location || '').trim().toLowerCase();
+  const skills = (filters.skills || '').trim().toLowerCase();
+  const results = window.PORTAL_SEED_DATA.jobs.filter((job) => {
+    const searchable = `${job.title} ${job.company} ${job.skills} ${job.location} ${job.description}`.toLowerCase();
+    if (term && !searchable.includes(term)) return false;
+    if (location && !job.location.toLowerCase().includes(location)) return false;
+    if (skills && !job.skills.toLowerCase().includes(skills)) return false;
+    if (filters.type && job.employment_type.toLowerCase() !== filters.type.toLowerCase()) return false;
+    if (filters.experience && job.experience_level.toLowerCase() !== filters.experience.toLowerCase()) return false;
+    if (filters.category && job.category.toLowerCase() !== filters.category.toLowerCase()) return false;
+    if (filters.minSalary && job.salary_max < Number(filters.minSalary) * 100000) return false;
+    if (filters.maxSalary && job.salary_min > Number(filters.maxSalary) * 100000) return false;
+    if (filters.remote && !job.remote) return false;
+    return true;
+  });
+  renderPublicJobs(results);
+  document.querySelector('#job-search-status').textContent = `${results.length} ${results.length === 1 ? 'sample role' : 'sample roles'} found.`;
+};
+
 const publicSearch = async (form) => {
+  if (!PORTAL_API_ENABLED) return searchSeedJobs(form);
   const query = new URLSearchParams(new FormData(form));
   const status = document.querySelector('#job-search-status');
   const button = form.querySelector('[type="submit"]');
@@ -184,6 +307,35 @@ document.querySelector('#public-job-list')?.addEventListener('click', async (eve
   const button = event.target.closest('[data-public-apply], [data-public-save], [data-report-job], [data-retry-jobs]');
   if (!button) return;
   if (button.hasAttribute('data-retry-jobs')) return loadPublicContent();
+  if (!PORTAL_API_ENABLED) {
+    if (button.dataset.publicApply) {
+      const jobId = String(button.dataset.publicApply);
+      if (demoAppliedJobIds.has(jobId)) return;
+      demoAppliedJobIds.add(jobId);
+      persistDemoJobIds('saniya_demo_applied_jobs_v1', demoAppliedJobIds);
+      button.textContent = 'Applied';
+      button.disabled = true;
+      button.setAttribute('aria-pressed', 'true');
+      document.querySelector('#job-search-status').textContent = 'Application saved in this browser for the sample listing. It was not sent to an employer.';
+      return;
+    }
+    if (button.dataset.publicSave) {
+      const jobId = String(button.dataset.publicSave);
+      const isSaved = demoSavedJobIds.has(jobId);
+      if (isSaved) demoSavedJobIds.delete(jobId);
+      else demoSavedJobIds.add(jobId);
+      persistDemoJobIds('saniya_demo_saved_jobs_v1', demoSavedJobIds);
+      button.textContent = isSaved ? '♡ Save' : '♥ Saved';
+      button.setAttribute('aria-pressed', String(!isSaved));
+      button.setAttribute('aria-label', `${isSaved ? 'Save' : 'Remove saved job'} ${button.closest('.job-card').querySelector('h3').textContent}`);
+      document.querySelector('#job-search-status').textContent = isSaved
+        ? 'Job removed from your saved sample listings.'
+        : 'Job saved in this browser.';
+      return;
+    }
+    document.querySelector('#job-search-status').textContent = 'Applications, saved jobs, and reports require the API server.';
+    return;
+  }
   if (!activeSession?.authenticated) return window.location.assign('/login.html');
   if (activeSession.user.role !== 'seeker') {
     document.querySelector('#job-search-status').textContent = 'Employer and admin accounts cannot apply to jobs.';
@@ -395,7 +547,7 @@ const initializeDashboard = async (session) => {
   });
 };
 
-if (document.querySelector('[data-auth-form]') || document.body.hasAttribute('data-dashboard') || document.querySelector('#dashboard-link')) {
+if (PORTAL_API_ENABLED && (document.querySelector('[data-auth-form]') || document.body.hasAttribute('data-dashboard') || document.querySelector('#dashboard-link'))) {
   getSession().then((session) => {
     activeSession = session;
     if (document.querySelector('[data-auth-form]') && session.authenticated) {
@@ -429,6 +581,8 @@ if (document.querySelector('[data-auth-form]') || document.body.hasAttribute('da
     if (document.body.hasAttribute('data-dashboard')) dashboardMessage(error.message);
     if (document.querySelector('[data-auth-form]')) showAuthMessage(error.message);
   });
+} else if (document.body.hasAttribute('data-dashboard')) {
+  dashboardMessage('Your account workspace requires the API server. The homepage sample listings work without it.');
 }
 
 document.querySelectorAll('.apply-action').forEach((button) => {
@@ -467,6 +621,10 @@ document.querySelectorAll('[data-auth-form]').forEach((form) => {
     });
 
     if (valid) {
+      if (!PORTAL_API_ENABLED) {
+        showAuthMessage('Sign in and registration require the API server. You can still browse and filter sample listings.');
+        return;
+      }
       const submit = form.querySelector('[type="submit"]');
       const originalLabel = submit.textContent;
       const mode = form.dataset.authMode;
@@ -524,6 +682,7 @@ document.querySelectorAll('[data-auth-form]').forEach((form) => {
 const logoutButton = document.querySelector('#logout-button');
 if (logoutButton) {
   logoutButton.addEventListener('click', async () => {
+    if (!PORTAL_API_ENABLED) return window.location.replace('/');
     logoutButton.disabled = true;
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
