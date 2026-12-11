@@ -210,8 +210,12 @@ document.querySelector('#public-job-list')?.addEventListener('click', async (eve
   }
 });
 
+const glassTiltSelector = '.feature-card, .job-card, .company-tile, .dashboard-option, .dashboard-card, .admin-metrics > article, .dashboard-row, .art-card, .hero-stats > div';
+const supportsGlassTilt = window.matchMedia('(hover: hover) and (pointer: fine)');
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 document.querySelector('#hero-art')?.addEventListener('pointermove', (event) => {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (event.pointerType !== 'mouse' || !supportsGlassTilt.matches || prefersReducedMotion.matches) return;
   const bounds = event.currentTarget.getBoundingClientRect();
   const x = (event.clientX - bounds.left) / bounds.width - .5;
   const y = (event.clientY - bounds.top) / bounds.height - .5;
@@ -221,6 +225,39 @@ document.querySelector('#hero-art')?.addEventListener('pointermove', (event) => 
 document.querySelector('#hero-art')?.addEventListener('pointerleave', (event) => {
   event.currentTarget.style.setProperty('--pointer-x', '0deg');
   event.currentTarget.style.setProperty('--pointer-y', '0deg');
+});
+
+const resetGlassTilt = (card) => {
+  card.style.removeProperty('--glass-tilt-x');
+  card.style.removeProperty('--glass-tilt-y');
+  card.classList.remove('glass-tilt-active');
+};
+
+document.addEventListener('pointermove', (event) => {
+  if (event.pointerType !== 'mouse' || !supportsGlassTilt.matches || prefersReducedMotion.matches) return;
+  const card = event.target.closest?.(glassTiltSelector);
+  if (!card) return;
+
+  const bounds = card.getBoundingClientRect();
+  const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+  const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+  card.style.setProperty('--glass-tilt-x', `${(0.5 - y) * 4}deg`);
+  card.style.setProperty('--glass-tilt-y', `${(x - 0.5) * 5}deg`);
+  card.classList.add('glass-tilt-active');
+});
+
+document.addEventListener('pointerout', (event) => {
+  const card = event.target.closest?.(glassTiltSelector);
+  if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return;
+  resetGlassTilt(card);
+});
+
+prefersReducedMotion.addEventListener?.('change', (event) => {
+  if (!event.matches) return;
+  document.querySelectorAll('.glass-tilt-active').forEach(resetGlassTilt);
+  const heroArt = document.querySelector('#hero-art');
+  heroArt?.style.setProperty('--pointer-x', '0deg');
+  heroArt?.style.setProperty('--pointer-y', '0deg');
 });
 
 const initializeDashboard = async (session) => {
