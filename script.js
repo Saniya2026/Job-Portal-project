@@ -19,7 +19,7 @@ if (year) year.textContent = new Date().getFullYear();
 // Reveal content once as it enters view. Content remains visible if the API,
 // observer, or user motion preferences do not support the animation.
 if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const revealItems = document.querySelectorAll('.hero-copy, .hero-art, .about-section, .section-heading, .feature-card, .job-card, .step, .cta-card, .dashboard-option, .dashboard-section, .auth-card');
+  const revealItems = document.querySelectorAll('.job-search, .dashboard-option');
   const revealObserver = new IntersectionObserver((entries, observer) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
@@ -170,7 +170,10 @@ const renderPublicJobs = (jobs) => {
       <button class="carousel-arrow" type="button" data-jobs-next aria-label="Show next jobs" title="Next jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></button>
       <button class="view-all-jobs" type="button" data-jobs-view-all></button>
     </div>
-  </div><div class="job-viewport"><div class="job-track">${jobs.map((job) => `<article class="job-card">
+  </div><div class="job-viewport"><div class="job-track">${jobs.map((job) => {
+    const isApplied = !PORTAL_API_ENABLED && demoAppliedJobIds.has(String(job.id));
+    const isSaved = !PORTAL_API_ENABLED && demoSavedJobIds.has(String(job.id));
+    return `<article class="job-card">
     <div class="job-top"><div class="company-mark company-blue">${escapeHtml(job.company.slice(0, 1).toUpperCase())}</div><span class="job-type">${escapeHtml(job.employment_type || 'Full-time')}</span></div>
     <h3>${escapeHtml(job.title)}</h3><p class="company-name">${escapeHtml(job.company)}</p>
     <div class="job-meta"><span>⌖ ${escapeHtml(job.location)}</span><span>${escapeHtml(job.category)}</span><span>${escapeHtml(job.experience_level || 'Experience not specified')}</span></div>
@@ -178,8 +181,9 @@ const renderPublicJobs = (jobs) => {
     <p class="public-job-description">${escapeHtml(job.description || '')}</p>
     ${job.skills ? `<p class="job-skills"><span>Skills</span> ${escapeHtml(job.skills)}</p>` : ''}
     <details class="job-details"><summary>View responsibilities &amp; qualifications</summary><div><strong>Responsibilities</strong><p>${escapeHtml(job.responsibilities || job.description || 'See role description.')}</p><strong>Qualifications</strong><p>${escapeHtml(job.qualifications || 'See role description for qualifications.')}</p></div></details>
-    <div class="public-job-actions"><button class="button button-primary" data-public-apply="${escapeHtml(job.id)}" type="button" aria-pressed="${demoAppliedJobIds.has(String(job.id))}" ${demoAppliedJobIds.has(String(job.id)) ? 'disabled' : ''}>${demoAppliedJobIds.has(String(job.id)) ? 'Applied' : 'Apply <span>→</span>'}</button><button class="small-button" data-public-save="${escapeHtml(job.id)}" type="button" aria-label="${demoSavedJobIds.has(String(job.id)) ? 'Remove saved job' : 'Save'} ${escapeHtml(job.title)}" aria-pressed="${demoSavedJobIds.has(String(job.id))}">${demoSavedJobIds.has(String(job.id)) ? '♥ Saved' : '♡ Save'}</button><button class="small-button" data-report-job="${escapeHtml(job.id)}" type="button">Report</button></div>
-  </article>`).join('')}</div></div>`;
+    <div class="public-job-actions"><button class="button button-primary" data-public-apply="${escapeHtml(job.id)}" type="button" ${isApplied ? 'aria-pressed="true" disabled' : ''}>${isApplied ? 'Applied' : 'Apply <span>→</span>'}</button><button class="small-button" data-public-save="${escapeHtml(job.id)}" type="button" aria-label="${isSaved ? 'Remove saved job' : 'Save'} ${escapeHtml(job.title)}" aria-pressed="${isSaved}">${isSaved ? '♥ Saved' : '♡ Save'}</button><button class="small-button" data-report-job="${escapeHtml(job.id)}" type="button">Report</button></div>
+  </article>`;
+  }).join('')}</div></div>`;
   updatePublicJobsCarousel();
 };
 
@@ -200,10 +204,51 @@ window.addEventListener('resize', () => {
   if (document.querySelector('#public-job-list .job-track')) updatePublicJobsCarousel();
 });
 
+const renderCompanyBelts = (companies) => {
+  const container = document.querySelector('#company-list');
+  if (!companies.length) {
+    container.className = 'company-grid';
+    container.innerHTML = '<p class="dashboard-empty">Company profiles will appear here when employers publish roles.</p>';
+    return;
+  }
+  const cardMarkup = (company) => `<article class="company-tile"><span class="company-mark company-purple">${escapeHtml(company.company.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`;
+  const columns = [[], []];
+  companies.forEach((company, index) => columns[index % 2].push(company));
+  container.className = 'company-grid company-belt-grid';
+  container.innerHTML = columns.map((items, index) => {
+    const cards = items.map(cardMarkup).join('');
+    const direction = index === 0 ? 'up' : 'down';
+    return `<div class="company-belt-column"><div class="company-belt-track belt-${direction}"><div class="company-belt-group">${cards}</div><div class="company-belt-group" aria-hidden="true">${cards}</div></div></div>`;
+  }).join('');
+  fitCompanyBeltGroups();
+};
+
+const fitCompanyBeltGroups = () => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.company-belt-column').forEach((column) => {
+    const group = column.querySelector('.company-belt-group:not([aria-hidden])');
+    const duplicate = column.querySelector('.company-belt-group[aria-hidden="true"]');
+    if (!group || !duplicate || !group.children.length) return;
+    const originals = [...group.children].filter((card) => !card.hasAttribute('data-belt-fill'));
+    if (!originals.length) return;
+    let index = 0;
+    while (group.scrollHeight < column.clientHeight + originals[0].offsetHeight) {
+      const filler = originals[index % originals.length].cloneNode(true);
+      filler.setAttribute('aria-hidden', 'true');
+      filler.dataset.beltFill = 'true';
+      group.append(filler);
+      index += 1;
+    }
+    duplicate.innerHTML = group.innerHTML;
+  });
+};
+
+window.addEventListener('resize', () => {
+  window.requestAnimationFrame(fitCompanyBeltGroups);
+});
+
 const renderStaticPublicDirectory = (companies, categories, stats) => {
-  document.querySelector('#company-list').innerHTML = companies.length
-    ? companies.map((company) => `<article class="company-tile"><span class="company-mark company-purple">${escapeHtml(company.company.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`).join('')
-    : '<p class="dashboard-empty">Company profiles will appear here when employers publish roles.</p>';
+  renderCompanyBelts(companies);
 
   const categorySelect = document.querySelector('#job-category');
   categorySelect.querySelectorAll('option:not(:first-child)').forEach((option) => option.remove());
@@ -232,9 +277,7 @@ const loadPublicContent = async () => {
       requestJson('/api/jobs'), requestJson('/api/companies'), requestJson('/api/categories'), requestJson('/api/stats')
     ]);
     renderPublicJobs(jobsResult.jobs);
-    document.querySelector('#company-list').innerHTML = companiesResult.companies.length
-      ? companiesResult.companies.map((company) => `<article class="company-tile"><span class="company-mark company-purple">${escapeHtml(company.company.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`).join('')
-      : '<p class="dashboard-empty">Company profiles will appear here when employers publish roles.</p>';
+    renderCompanyBelts(companiesResult.companies);
     const category = document.querySelector('#job-category');
     category.insertAdjacentHTML('beforeend', categoriesResult.categories.map((item) => `<option value="${escapeHtml(item.category)}">${escapeHtml(item.category)} (${item.openings})</option>`).join(''));
     document.querySelector('#category-list').innerHTML = categoriesResult.categories.length
