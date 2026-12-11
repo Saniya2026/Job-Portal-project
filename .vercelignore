@@ -1,0 +1,8 @@
+# Deploy only the static frontend; keep the local backend and project notes out.
+server.py
+*.md
+jobportal.sqlite3*
+private_uploads/
+__pycache__/
+.gitignore
+.vercelignore
