@@ -222,6 +222,25 @@ window.addEventListener('resize', () => {
   if (document.querySelector('#public-job-list .job-track')) updatePublicJobsCarousel();
 });
 
+const companyLogo = (name, official = true) => {
+  if (official && name === 'Infosys') return 'https://www.infosys.com/content/dam/infosys-web/en/global-resource/media-resources/2026/infosys-logo-svg.svg';
+  const words = name.replace(/[^\p{L}\p{N} ]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  const monogram = words.length > 1
+    ? `${words[0][0]}${words[1][0]}`
+    : words[0].slice(0, 2);
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  const palettes = [
+    ['#173B42', '#4F8A78', '#DDECE4'], ['#49345C', '#9877AE', '#EEE5F2'],
+    ['#284A70', '#6C98BF', '#E2EDF5'], ['#76502D', '#C49A61', '#F3E9D7'],
+    ['#3B5541', '#85A17B', '#E6EEE1'], ['#68434B', '#B47B7D', '#F3E4E3'],
+    ['#3E5263', '#7798A7', '#E4EDF0'], ['#66552E', '#B9A05A', '#F1EBD7']
+  ];
+  const [ink, accent, paper] = palettes[hash % palettes.length];
+  const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect x="2" y="2" width="60" height="60" rx="17" fill="${paper}"/><path d="M32 9 54 22v20L32 55 10 42V22z" fill="none" stroke="${accent}" stroke-width="2.5"/><circle cx="32" cy="32" r="16" fill="${ink}"/><text x="32" y="37" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="700" letter-spacing=".5" fill="#fff">${escapeHtml(monogram.toUpperCase())}</text><circle cx="49" cy="15" r="3" fill="${accent}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(icon)}`;
+};
+
 const renderCompanyBelts = (companies) => {
   const container = document.querySelector('#company-list');
   if (!companies.length) {
@@ -229,7 +248,7 @@ const renderCompanyBelts = (companies) => {
     container.innerHTML = '<p class="dashboard-empty">Company profiles will appear here when employers publish roles.</p>';
     return;
   }
-  const cardMarkup = (company) => `<article class="company-tile"><span class="company-mark company-purple">${escapeHtml(company.company.slice(0, 1).toUpperCase())}</span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`;
+  const cardMarkup = (company) => `<article class="company-tile"><span class="company-mark company-purple"><img src="${companyLogo(company.company)}" alt="${escapeHtml(company.company)} logo" loading="lazy" decoding="async"${company.company === 'Infosys' ? ` onerror="this.onerror=null;this.src='${companyLogo(company.company, false)}'"` : ''}></span><strong>${escapeHtml(company.company)}</strong><small>${company.openings} open ${company.openings === 1 ? 'role' : 'roles'}</small></article>`;
   const columns = [[], []];
   companies.forEach((company, index) => columns[index % 2].push(company));
   container.className = 'company-grid company-belt-grid';
