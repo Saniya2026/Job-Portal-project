@@ -91,20 +91,38 @@ const requestJson = async (url, options = {}) => {
 
 let activeSession = null;
 
-const animateNumber = (element, target) => {
+const animateNumber = (element, target, suffix = '') => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    element.textContent = target.toLocaleString();
+    element.textContent = `${target.toLocaleString()}${suffix}`;
     return;
   }
   const started = performance.now();
-  const duration = 700;
+  const duration = 1500;
   const frame = (now) => {
     const progress = Math.min((now - started) / duration, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
-    element.textContent = Math.round(target * eased).toLocaleString();
+    element.textContent = `${Math.round(target * eased).toLocaleString()}${suffix}`;
     if (progress < 1) requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+};
+
+const renderPromotionalStats = () => {
+  const stats = [
+    ['jobs', 1000, 'Sample Roles'],
+    ['companies', 1200, 'Sample Companies'],
+    ['applications', 1400, 'Sample Applications']
+  ];
+  const container = document.querySelector('.hero-stats');
+  container?.setAttribute('aria-label', 'Illustrative promotional figures');
+  stats.forEach(([key, value, label]) => {
+    const number = container?.querySelector(`[data-stat="${key}"]`);
+    if (!number) return;
+    number.setAttribute('aria-label', `${value.toLocaleString()}+`);
+    number.dataset.target = String(value);
+    number.parentElement.querySelector('span').textContent = label;
+    animateNumber(number, value, '+');
+  });
 };
 
 let publicJobs = [];
@@ -249,10 +267,7 @@ window.addEventListener('resize', () => {
 
 const renderStaticPublicDirectory = (companies, categories, stats) => {
   const statsContainer = document.querySelector('.hero-stats');
-  statsContainer?.setAttribute('aria-label', 'Sample listing statistics');
-  statsContainer?.querySelectorAll('div span').forEach((label, index) => {
-    label.textContent = ['sample roles', 'sample companies', 'sample applications'][index] || label.textContent;
-  });
+  statsContainer?.setAttribute('aria-label', 'Illustrative promotional figures');
   const companiesKicker = document.querySelector('.directory-section .section-kicker');
   if (companiesKicker) companiesKicker.textContent = 'COMPANIES IN SAMPLE LISTINGS';
 
@@ -264,7 +279,7 @@ const renderStaticPublicDirectory = (companies, categories, stats) => {
   document.querySelector('#category-list').innerHTML = categories.length
     ? categories.map((item) => `<button class="category-chip" type="button" data-category="${escapeHtml(item.category)}"><span>${escapeHtml(item.category)}</span><small>${item.openings} ${item.openings === 1 ? 'opening' : 'openings'}</small><b>&#8599;</b></button>`).join('')
     : '<p class="dashboard-empty">Categories will appear as jobs are published.</p>';
-  document.querySelectorAll('[data-stat]').forEach((element) => animateNumber(element, stats[element.dataset.stat] || 0));
+  renderPromotionalStats();
 };
 
 const loadPublicContent = async () => {
@@ -284,11 +299,6 @@ const loadPublicContent = async () => {
     const [jobsResult, companiesResult, categoriesResult, stats] = await Promise.all([
       requestJson('/api/jobs'), requestJson('/api/companies'), requestJson('/api/categories'), requestJson('/api/stats')
     ]);
-    const statsContainer = document.querySelector('.hero-stats');
-    statsContainer?.setAttribute('aria-label', 'Live portal statistics');
-    statsContainer?.querySelectorAll('div span').forEach((label, index) => {
-      label.textContent = ['open roles', 'companies', 'applications'][index] || label.textContent;
-    });
     const companiesKicker = document.querySelector('.directory-section .section-kicker');
     if (companiesKicker) companiesKicker.textContent = 'COMPANIES HIRING';
     renderPublicJobs(jobsResult.jobs);
@@ -298,7 +308,7 @@ const loadPublicContent = async () => {
     document.querySelector('#category-list').innerHTML = categoriesResult.categories.length
       ? categoriesResult.categories.map((item) => `<button class="category-chip" type="button" data-category="${escapeHtml(item.category)}"><span>${escapeHtml(item.category)}</span><small>${item.openings} ${item.openings === 1 ? 'opening' : 'openings'}</small><b>↗</b></button>`).join('')
       : '<p class="dashboard-empty">Categories will appear as jobs are published.</p>';
-    document.querySelectorAll('[data-stat]').forEach((element) => animateNumber(element, stats[element.dataset.stat] || 0));
+    renderPromotionalStats();
   } catch (error) {
     jobsContainer.innerHTML = `<p class="dashboard-empty">${escapeHtml(error.message)} <button class="small-button" data-retry-jobs type="button">Retry</button></p>`;
   }
